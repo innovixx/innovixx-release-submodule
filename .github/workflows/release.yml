@@ -39,11 +39,11 @@ jobs:
       - name: Update major version tag
         if: ${{ !github.event.release.prerelease }}
         run: |
-          if [[ ! "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "Stable releases must use a vMAJOR.MINOR.PATCH tag" >&2
+          if [[ ! "$GITHUB_REF_NAME" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Stable releases must use a MAJOR.MINOR.PATCH tag" >&2
             exit 1
           fi
           commit="$(git rev-parse "refs/tags/$GITHUB_REF_NAME^{commit}")"
-          major_tag="v${BASH_REMATCH[1]}"
+          major_tag="${BASH_REMATCH[1]}"
           git tag --force "$major_tag" "$commit"
           git push origin "refs/tags/$major_tag" --force
