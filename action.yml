@@ -1,0 +1,64 @@
+name: Release and deploy submodule
+description: Create or promote a component release and deploy it using a configured workflow.
+
+inputs:
+  path:
+    description: Path to the submodule in the checked-out monorepo.
+    required: true
+  environment:
+    description: Environment selected for this run.
+    required: true
+  environments:
+    description: JSON array describing supported environments and their workflows.
+    required: true
+  token:
+    description: GitHub token with access to the component repository.
+    required: true
+
+outputs:
+  version:
+    description: Component version read from package.json at the submodule commit.
+    value: ${{ steps.release.outputs.version }}
+  release-url:
+    description: URL of the component release.
+    value: ${{ steps.release.outputs.release-url }}
+  release-outcome:
+    description: Whether the release was created, promoted, or reused.
+    value: ${{ steps.release.outputs.release-outcome }}
+  deployment-outcome:
+    description: Whether deployment succeeded, was skipped, or failed.
+    value: ${{ steps.release.outputs.deployment-outcome }}
+  deployment-run-url:
+    description: URL of the deployment workflow run, when available.
+    value: ${{ steps.release.outputs.deployment-run-url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up pnpm
+      uses: pnpm/action-setup@v4
+      with:
+        version: 10.12.1
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: pnpm
+        cache-dependency-path: ${{ github.action_path }}/pnpm-lock.yaml
+    - name: Install runtime dependencies
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: pnpm install --frozen-lockfile
+    - name: Build action
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: pnpm build
+    - name: Release and deploy
+      id: release
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_ENVIRONMENT: ${{ inputs.environment }}
+        INPUT_ENVIRONMENTS: ${{ inputs.environments }}
+        INPUT_TOKEN: ${{ inputs.token }}
+      run: node "$GITHUB_ACTION_PATH/dist/index.js"
