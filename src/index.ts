@@ -504,6 +504,7 @@ const runRelease = async (options: RunReleaseOptions): Promise<void> => {
 				repo,
 				workflow_id: selected.workflow,
 				ref: version,
+				return_run_details: true,
 			},
 		);
 		const dispatch: unknown = response.data;
